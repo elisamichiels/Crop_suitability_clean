@@ -201,11 +201,13 @@ def run_projects(work, projects, timeout=3600):
     return log
 
 
-def run_cells(work_root, cells, write_inputs, database_files, n_workers=4, timeout=120):
+def run_cells(work_root, cells, write_inputs, database_files, n_workers=4, timeout=120, crashed=None):
     """Runs one project per cell in parallel, each worker in its own work folder <work_root>/w<k> (inputs written there
     by write_inputs(work, cell) -> project file name), one programme call per cell with a timeout (a cell that does not
     finish is reported, the others go on). Returns {cell: seasonal DataFrame or None} and the list of the cells that
-    timed out."""
+    timed out. crashed: a list; when given, a cell where the programme stops with an error (e.g. return code -11,
+    segmentation fault) is appended to it as (cell, message) and gets no result, the others go on; when None the error
+    is raised."""
     import concurrent.futures as cf
     import queue
     works = queue.Queue()
@@ -221,6 +223,11 @@ def run_cells(work_root, cells, write_inputs, database_files, n_workers=4, timeo
                 run_projects(work, [prm], timeout=timeout)
             except subprocess.TimeoutExpired:
                 timed_out.append(cell)
+                return cell, None
+            except RuntimeError as err:
+                if crashed is None:
+                    raise
+                crashed.append((cell, str(err)[:200]))
                 return cell, None
             return cell, read_season(work / "OUTP" / f"{prm[:-4]}PRMseason.OUT")
         finally:
