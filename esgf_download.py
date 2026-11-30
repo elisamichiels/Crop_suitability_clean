@@ -14,6 +14,7 @@ import hashlib
 import json
 import re
 import subprocess
+import time
 import urllib.parse
 import urllib.request
 from collections import defaultdict
@@ -96,6 +97,35 @@ def fetch(f, dest):
     return f"FAILED {f['title']} ({'; '.join(why)})"
 
 
+def probe(url, timeout=20):
+    """Seconds to fetch the first kilobyte of a file from its data node, None if the node does not answer."""
+    t0 = time.time()
+    try:
+        req = urllib.request.Request(url, headers={"Range": "bytes=0-1023"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            r.read(1024)
+        return time.time() - t0
+    except Exception:
+        return None
+
+
+def rank_replicas(jobs):
+    """Tests every data node once and puts the replicas of each file in order of response time, the nodes that do not
+    answer left out (a dead node first in the list costs every file its time-outs); a file without any live node keeps
+    its replicas."""
+    sample = {}
+    for f, _ in jobs:
+        for url, *_ in f["sources"]:
+            sample.setdefault(url.split("/")[2], url)
+    speed = {host: probe(url) for host, url in sample.items()}
+    for host, t in sorted(speed.items(), key=lambda kv: (kv[1] is None, kv[1] or 0)):
+        print(f"data node {host}: {'no answer' if t is None else f'{t:.1f} s'}", flush=True)
+    for f, _ in jobs:
+        live = [s for s in f["sources"] if speed[s[0].split("/")[2]] is not None]
+        if live:
+            f["sources"] = sorted(live, key=lambda s: speed[s[0].split("/")[2]])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
@@ -125,6 +155,7 @@ def main():
     print(f"total {len(jobs)} files, {total:.1f} GB", flush=True)
     if a.dry_run:
         return
+    rank_replicas(jobs)
     for _, dest in jobs:
         dest.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(a.workers) as ex:
