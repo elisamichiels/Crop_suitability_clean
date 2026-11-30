@@ -34,7 +34,7 @@ def search(index, source, member, experiment, variable, table):
 
 
 def years_of(title):
-    m = re.search(r"_(\d{4})\d{4}-(\d{4})\d{4}\.nc$", title)
+    m = re.search(r"_(\d{4})(?:\d{2}|\d{4})-(\d{4})(?:\d{2}|\d{4})\.nc$", title)   # daily YYYYMMDD or monthly YYYYMM
     return (int(m.group(1)), int(m.group(2))) if m else (None, None)
 
 
