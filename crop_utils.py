@@ -47,10 +47,17 @@ REF_LABEL = {"era5": "ERA5", "w5e5": "W5E5"}.get(CROP_REF, CROP_REF.upper())
 REF_FREE = ("0_masks_", "2_soil_suitability")   # output folders that do not depend on the training climate
 # Scenario sets per grid: the historical reference of the GCM (dataset, years) and the runs: label -> (dataset, years
 # or None = whole file); pairs (run, reference run) of the AMOC weakening. On the EC-Earth3 grid, CROP_SCEN chooses
-# between the AMOC runs ("amoc", default, paper 2) and the CMIP6 SSPs of EC-Earth3 r1i1p1f1 ("ssp", paper 1); the same
-# SVM models serve both. Outside the default set of the grid, the outputs that depend on the scenarios (delta BIO,
-# 4_svm_predict, 6_*) go to scen_<set>/.
+# between the AMOC runs ("amoc", default, paper 2), the CMIP6 SSPs of EC-Earth3 r1i1p1f1 ("ssp") and the ISIMIP3b
+# ensemble ("isimip", paper 1: the bias-adjusted r1 of 6 GCMs aggregated onto the EC-Earth3 grid, the five of GAEZ v5 and
+# EC-Earth3, SSP1-2.6 to 5-8.5 over the four 20-year periods of GAEZ v5, each GCM against its own historical); the same
+# SVM models serve all. Outside the default set of the grid, the outputs that depend on the scenarios (delta BIO,
+# 4_svm_predict, 6_*) go to scen_<set>/. A set may have one historical per GCM ("references", "run_reference"):
+# references() and reference_of(run) give them.
 _SSP_WINDOWS = (("2041", "2070"), ("2071", "2100"))
+ISIMIP_MODELS = ("GFDL-ESM4", "IPSL-CM6A-LR", "MPI-ESM1-2-HR", "MRI-ESM2-0", "UKESM1-0-LL", "EC-Earth3")
+ISIMIP_SSPS = ("ssp126", "ssp245", "ssp370", "ssp585")
+_GAEZ5_PERIODS = (("2021", "2040"), ("2041", "2060"), ("2061", "2080"), ("2081", "2100"))   # harvest years (GAEZ v5)
+_ISIMIP_RUNS = [(m, e, a, b) for m in ISIMIP_MODELS for e in ISIMIP_SSPS for a, b in _GAEZ5_PERIODS]
 SCENARIO_SETS = {
     "ecearth3": {
         "amoc": {
@@ -62,6 +69,14 @@ SCENARIO_SETS = {
             "reference": ("gcm_historical", ("1981", "2014")),
             "runs": {f"{e}_{a}-{b}": (f"gcm_{e}", (a, b)) for e in ("ssp126", "ssp245", "ssp370", "ssp585")
                      for a, b in _SSP_WINDOWS},
+            "pairs": [],
+        },
+        "isimip": {   # run '<GCM>_<ssp>_<first>-<last harvest year>': the daily data are read from the year before the
+                      # first harvest year (a season may start in it), so the window has 20 harvest years
+            "reference": None,
+            "references": [(f"isimip_{m}_historical", ("1981", "2014")) for m in ISIMIP_MODELS],
+            "runs": {f"{m}_{e}_{a}-{b}": (f"isimip_{m}_{e}", (str(int(a) - 1), b)) for m, e, a, b in _ISIMIP_RUNS},
+            "run_reference": {f"{m}_{e}_{a}-{b}": f"isimip_{m}_historical" for m, e, a, b in _ISIMIP_RUNS},
             "pairs": [],
         },
     },
@@ -105,6 +120,18 @@ def pairs():
 def run_source(label, period=None):
     """(dataset, years) of a run label of the current grid; any other name (e.g. gcm_historical) is returned as is."""
     return SCENARIOS[CROP_GRID]["runs"].get(label, (label, period))
+
+
+def references():
+    """(dataset, years) of the GCM historical runs of the scenario set: one, or one per GCM (CROP_SCEN=isimip)."""
+    s = SCENARIOS[CROP_GRID]
+    return list(s.get("references") or [s["reference"]])
+
+
+def reference_of(run):
+    """Label of the GCM historical that is the baseline of the change of `run` (its own GCM with CROP_SCEN=isimip)."""
+    s = SCENARIOS[CROP_GRID]
+    return s.get("run_reference", {}).get(run) or s["reference"][0]
 
 REQUIRED_PACKAGES = ["numpy", "pandas", "xarray", "netCDF4", "cftime", "scipy", "sklearn", "joblib",
                      "matplotlib", "rasterio", "regionmask", "geopandas", "shapely", "openpyxl"]
