@@ -55,6 +55,8 @@ REF_FREE = ("0_masks_", "2_soil_suitability")   # output folders that do not dep
 # references() and reference_of(run) give them.
 _SSP_WINDOWS = (("2041", "2070"), ("2071", "2100"))
 ISIMIP_MODELS = ("GFDL-ESM4", "IPSL-CM6A-LR", "MPI-ESM1-2-HR", "MRI-ESM2-0", "UKESM1-0-LL", "EC-Earth3")
+if os.environ.get("ISIMIP_GCMS"):   # a subset (e.g. the GCMs already downloaded): ISIMIP_GCMS=MRI-ESM2-0,GFDL-ESM4
+    ISIMIP_MODELS = tuple(m for m in ISIMIP_MODELS if m in os.environ["ISIMIP_GCMS"].split(","))
 ISIMIP_SSPS = ("ssp126", "ssp245", "ssp370", "ssp585")
 _GAEZ5_PERIODS = (("2021", "2040"), ("2041", "2060"), ("2061", "2080"), ("2081", "2100"))   # harvest years (GAEZ v5)
 _ISIMIP_RUNS = [(m, e, a, b) for m in ISIMIP_MODELS for e in ISIMIP_SSPS for a, b in _GAEZ5_PERIODS]
