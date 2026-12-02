@@ -4,6 +4,7 @@
 # papers) and at 0.5 deg (raw, the second model). The raw BIO of 1.3.a are reused by the full chains (run_isimip_chain.sh,
 # run_isimip05_chain.sh), which then add the other GCMs; their 4.f / 4.g / 6.d outputs replace these.
 # Executed notebooks in ~/isimip_partial_executed/<GCMs>/ (a notebook already there is skipped).
+# PARTIAL_GRIDS="07" or "05" runs one grid only (default both, 0.7 deg first): two instances run the grids in parallel.
 # Usage: setsid nohup bash run_isimip_partial.sh > ~/isimip_partial.log 2>&1 &
 D=${ISIMIP_DIR:-/eos/jeodpp/data/projects/DROUGHTOBS/elisa/Crop_suitability/input_data}
 GCMS=""
@@ -27,12 +28,17 @@ B13="$P/1_preprocessing_BIOvariables/1.3)_preprocessing_biovariables_GCM/1.3.a)_
 B4F="$P/4_SVM_predict/4.f)_heat_floor/4.f)_heat_floor.ipynb"
 B4G="$P/4_SVM_predict/4.g)_SVM_predict_global/4.g)_SVM_predict_global.ipynb"
 B6D="$P/6_Suitability_climate_soil_combined_AMOC/6.d)_climate_soil_ISIMIP_ensemble/6.d)_climate_soil_ISIMIP_ensemble.ipynb"
-CROP_GRID=ecearth3 run "$B13" 07_1.3.a
-CROP_GRID=ecearth3 GCM_BIO=delta run "$B4F" 07_4.f_delta
-CROP_GRID=ecearth3 GCM_BIO=delta run "$B4G" 07_4.g_delta
-CROP_GRID=ecearth3 GCM_BIO=delta run "$B6D" 07_6.d_delta
-CROP_GRID=isimip3b run "$B13" 05_1.3.a
-CROP_GRID=isimip3b GCM_BIO=raw run "$B4F" 05_4.f_raw
-CROP_GRID=isimip3b GCM_BIO=raw run "$B4G" 05_4.g_raw
-CROP_GRID=isimip3b GCM_BIO=raw run "$B6D" 05_6.d_raw
+G=" ${PARTIAL_GRIDS:-07 05} "
+if [[ $G == *" 07 "* ]]; then
+  CROP_GRID=ecearth3 run "$B13" 07_1.3.a
+  CROP_GRID=ecearth3 GCM_BIO=delta run "$B4F" 07_4.f_delta
+  CROP_GRID=ecearth3 GCM_BIO=delta run "$B4G" 07_4.g_delta
+  CROP_GRID=ecearth3 GCM_BIO=delta run "$B6D" 07_6.d_delta
+fi
+if [[ $G == *" 05 "* ]]; then
+  CROP_GRID=isimip3b run "$B13" 05_1.3.a
+  CROP_GRID=isimip3b GCM_BIO=raw run "$B4F" 05_4.f_raw
+  CROP_GRID=isimip3b GCM_BIO=raw run "$B4G" 05_4.g_raw
+  CROP_GRID=isimip3b GCM_BIO=raw run "$B6D" 05_6.d_raw
+fi
 echo ISIMIP_PARTIAL_DONE

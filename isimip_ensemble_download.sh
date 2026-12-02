@@ -9,6 +9,7 @@
 #   DRY_RUN=1   list the URLs only
 #   DELETE_RAW=1  delete the 0.5 deg files of a (model, experiment, variable) once its aggregated file is written
 #                 (about 235 GB per model at 0.5 deg; they can be downloaded again)
+#   CDO_THREADS=2  threads of the CDO remapping
 # Usage on JEO-lab:  setsid nohup bash isimip_ensemble_download.sh > ~/isimip_ens.log 2>&1 &
 export HDF5_USE_FILE_LOCKING=FALSE
 D=${ISIMIP_DIR:-/eos/jeodpp/data/projects/DROUGHTOBS/elisa/Crop_suitability/input_data}
@@ -53,7 +54,7 @@ for spec in $MODELS; do
       missing=0
       for f in $files; do [ -s "$f" ] || missing=$((missing + 1)); done
       if [ $missing -gt 0 ]; then echo "INCOMPLETE $M $e $v: $missing files missing"; continue; fi
-      if $CDO -s -O -f nc4 -z zip_4 -remapcon,$HOME/ecearth3_grid.txt -mergetime $files "$OUT/$M/$e/tmp_$v.nc"; then
+      if $CDO -P ${CDO_THREADS:-2} -s -O -f nc4 -z zip_4 -remapcon,$HOME/ecearth3_grid.txt -mergetime $files "$OUT/$M/$e/tmp_$v.nc"; then
         mv "$OUT/$M/$e/tmp_$v.nc" "$out"
         echo "$(date '+%F %T') ok $M $e $v"
         if [ "$DELETE_RAW" = 1 ]; then rm -f $files; fi
