@@ -36,7 +36,7 @@ CONFIG_DIR = PROJECT_ROOT / "config"
 # reference of the ISIMIP3b bias adjustment).
 CROP_GRID = os.environ.get("CROP_GRID", "ecearth3")
 GRID_TAG = CROP_GRID
-GCM_LABEL = {"ecearth3": "EC-Earth3", "mri-esm2-0": "MRI-ESM2-0", "isimip3b": "MRI-ESM2-0 (ISIMIP3b)"}.get(CROP_GRID, CROP_GRID)
+GCM_LABEL = {"ecearth3": "EC-Earth3", "mri-esm2-0": "MRI-ESM2-0", "isimip3b": "ISIMIP3b"}.get(CROP_GRID, CROP_GRID)
 # Training climate of the SVM (the observed reference, also the level of the delta method), set with CROP_REF:
 # "era5" (default) or "w5e5" (W5E5 v2.0: ERA5 with the precipitation adjusted to the GPCC gauges and the temperature to
 # CRU; Cucchi et al. 2020). Its dataset in the configuration is named after it (era5, w5e5, '@<grid>' as above); outside
@@ -58,6 +58,14 @@ ISIMIP_MODELS = ("GFDL-ESM4", "IPSL-CM6A-LR", "MPI-ESM1-2-HR", "MRI-ESM2-0", "UK
 ISIMIP_SSPS = ("ssp126", "ssp245", "ssp370", "ssp585")
 _GAEZ5_PERIODS = (("2021", "2040"), ("2041", "2060"), ("2061", "2080"), ("2081", "2100"))   # harvest years (GAEZ v5)
 _ISIMIP_RUNS = [(m, e, a, b) for m in ISIMIP_MODELS for e in ISIMIP_SSPS for a, b in _GAEZ5_PERIODS]
+_ISIMIP_SET = {   # run '<GCM>_<ssp>_<first>-<last harvest year>': the daily data are read from the year before the first
+                  # harvest year (a season may start in it), so the window has 20 harvest years; one historical per GCM
+    "reference": None,
+    "references": [(f"isimip_{m}_historical", ("1981", "2014")) for m in ISIMIP_MODELS],
+    "runs": {f"{m}_{e}_{a}-{b}": (f"isimip_{m}_{e}", (str(int(a) - 1), b)) for m, e, a, b in _ISIMIP_RUNS},
+    "run_reference": {f"{m}_{e}_{a}-{b}": f"isimip_{m}_historical" for m, e, a, b in _ISIMIP_RUNS},
+    "pairs": [],
+}
 SCENARIO_SETS = {
     "ecearth3": {
         "amoc": {
@@ -71,14 +79,7 @@ SCENARIO_SETS = {
                      for a, b in _SSP_WINDOWS},
             "pairs": [],
         },
-        "isimip": {   # run '<GCM>_<ssp>_<first>-<last harvest year>': the daily data are read from the year before the
-                      # first harvest year (a season may start in it), so the window has 20 harvest years
-            "reference": None,
-            "references": [(f"isimip_{m}_historical", ("1981", "2014")) for m in ISIMIP_MODELS],
-            "runs": {f"{m}_{e}_{a}-{b}": (f"isimip_{m}_{e}", (str(int(a) - 1), b)) for m, e, a, b in _ISIMIP_RUNS},
-            "run_reference": {f"{m}_{e}_{a}-{b}": f"isimip_{m}_historical" for m, e, a, b in _ISIMIP_RUNS},
-            "pairs": [],
-        },
+        "isimip": _ISIMIP_SET,   # the ISIMIP3b ensemble aggregated onto the EC-Earth3 grid (paper 1, delta: main)
     },
     "mri-esm2-0": {
         "ssp": {
@@ -93,6 +94,7 @@ SCENARIO_SETS = {
             "runs": {f"{e}_{a}-{b}": (f"gcm_{e}", (a, b)) for e in ("ssp126", "ssp370", "ssp585") for a, b in _SSP_WINDOWS},
             "pairs": [],
         },
+        "isimip": _ISIMIP_SET,   # the same ensemble on its native 0.5 deg grid, SVM trained on W5E5 at 0.5 deg (GCM_BIO=raw)
     },
 }
 DEFAULT_SCEN = {g: next(iter(s)) for g, s in SCENARIO_SETS.items()}
