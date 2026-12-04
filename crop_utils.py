@@ -559,17 +559,19 @@ def balanced_proba(p, n1, n0, eps=1e-9):
     return 1 / (1 + np.exp(-z))
 
 
-def growing_temperature(ds, which="season"):
+def growing_temperature(ds, which="season", calendar=None):
     """Mean temperature (degC) of the growing period from a BIO file of 1.1.d / 1.3.a: of the whole season (the two
     phases weighted by their lengths in days) or of phase 2 only (`which="phase2"`, winter wheat: the spring and
     summer after the winter rest). Phase means = (Tmax + Tmin) / 2, from BIO01/BIO02 (phase 1) and BIO06/BIO07
-    (phase 2). Compared with the FAO ECOCROP absolute minimum temperature in 3.h and 5.h."""
+    (phase 2). Compared with the FAO ECOCROP absolute minimum temperature in 3.h and 5.h. `calendar`: the dataset
+    holding the calendar when `ds` has none (raw GCM BIO files of 1.3.a: the reference BIO file, whose calendar they
+    were computed with)."""
     import numpy as np
     t1 = (ds["BIO01"].values + ds["BIO02"].values) / 2
     t2 = (ds["BIO06"].values + ds["BIO07"].values) / 2
     if which == "phase2":
         return t2
-    sow, ph2, mat = (ds[v].values for v in ("sowing_doy", "phase2_start_doy", "maturity_doy"))
+    sow, ph2, mat = ((ds if calendar is None else calendar)[v].values for v in ("sowing_doy", "phase2_start_doy", "maturity_doy"))
     l1 = np.mod(ph2 - sow, 365)
     l2 = np.mod(mat - ph2, 365) + 1
     return np.where(l1 > 0, (l1 * t1 + l2 * t2) / (l1 + l2), t2)
