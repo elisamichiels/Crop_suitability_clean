@@ -699,7 +699,7 @@ def cell_series(cfg, name, var, grid, period, cells):
     x = land_series(da, np.nonzero(land))
     dates = pd.DatetimeIndex(da["time"].values).normalize()
     for path, val in ((fd, dates.values.astype("datetime64[D]")), (fl, np.flatnonzero(land)), (f, x)):   # values last
-        tmp = path.with_suffix(".tmp.npy")
+        tmp = path.with_name(f"{path.stem}.{os.getpid()}.tmp.npy")   # one per process: notebooks may write the same file
         np.save(tmp, val)
         os.replace(tmp, path)
     return x[:, k], dates
