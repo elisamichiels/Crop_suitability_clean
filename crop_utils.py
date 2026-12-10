@@ -668,6 +668,43 @@ def land_series(da, cells, years_per_block=1):
     return np.concatenate(out, axis=0)
 
 
+DAILY_CACHE = os.environ.get("DAILY_CACHE", "no_isimip")   # "all" | "none" | "no_isimip": every dataset but ISIMIP3b
+
+
+def cell_series(cfg, name, var, grid, period, cells):
+    """Daily series (time, n_cells) of a dataset at the cells (i, j) = cells and its dates (DatetimeIndex): the same
+    values as land_series(read_climate(...)), through a cache of all the land cells of the grid
+    (<out_root>/../daily_cache/<grid tag>/<name>_<var>_<period>.npy, written at the first read), so that the NetCDF
+    files are read once. DAILY_CACHE (environment): 'no_isimip' (default: not the ISIMIP3b datasets, whose many runs
+    would fill the disk), 'all' or 'none'. Cells off the land mask: read directly."""
+    import numpy as np
+    import pandas as pd
+    i, j = cells
+    use = DAILY_CACHE == "all" or (DAILY_CACHE == "no_isimip" and not str(name).startswith("isimip"))
+    land = np.asarray(land_mask(cfg).values, bool)
+    pos = -np.ones(land.shape, int)
+    pos[land] = np.arange(land.sum())
+    k = pos[i, j]
+    if not use or (k < 0).any():
+        da = read_climate(cfg, name, var, grid, period)
+        return land_series(da, cells), pd.DatetimeIndex(da["time"].values).normalize()
+    tag = "all" if period is None else f"{period[0]}_{period[1]}"
+    d = Path(cfg.get("out_root") or PROJECT_ROOT / "outputs").parent / "daily_cache" / GRID_TAG
+    d.mkdir(parents=True, exist_ok=True)
+    f, fd, fl = (d / f"{name}_{var}_{tag}{s}.npy" for s in ("", "_dates", "_land"))
+    if f.exists() and fd.exists() and fl.exists() and np.array_equal(np.load(fl), np.flatnonzero(land)):
+        x = np.load(f, mmap_mode="r")
+        return np.ascontiguousarray(x[:, k]), pd.DatetimeIndex(np.load(fd)).normalize()
+    da = read_climate(cfg, name, var, grid, period)
+    x = land_series(da, np.nonzero(land))
+    dates = pd.DatetimeIndex(da["time"].values).normalize()
+    for path, val in ((fd, dates.values.astype("datetime64[D]")), (fl, np.flatnonzero(land)), (f, x)):   # values last
+        tmp = path.with_suffix(".tmp.npy")
+        np.save(tmp, val)
+        os.replace(tmp, path)
+    return x[:, k], dates
+
+
 # --------------------------------------------------------------------------
 # 4. Environment
 # --------------------------------------------------------------------------
