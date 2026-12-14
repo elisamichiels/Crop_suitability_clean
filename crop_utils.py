@@ -668,15 +668,17 @@ def land_series(da, cells, years_per_block=1):
     return np.concatenate(out, axis=0)
 
 
-DAILY_CACHE = os.environ.get("DAILY_CACHE", "no_isimip")   # "all" | "none" | "no_isimip": every dataset but ISIMIP3b
+# "all" | "none" | "no_isimip" (every dataset but ISIMIP3b). Default: "all" on BDAP / JEO-lab (Linux, cache in
+# .../elisa/Crop_suitability/daily_cache, ~2 GB per variable and scenario at 0.7 deg), "no_isimip" on Windows (OneDrive)
+DAILY_CACHE = os.environ.get("DAILY_CACHE", "no_isimip" if os.name == "nt" else "all")
 
 
 def cell_series(cfg, name, var, grid, period, cells):
     """Daily series (time, n_cells) of a dataset at the cells (i, j) = cells and its dates (DatetimeIndex): the same
     values as land_series(read_climate(...)), through a cache of all the land cells of the grid
     (<out_root>/../daily_cache/<grid tag>/<name>_<var>_<period>.npy, written at the first read), so that the NetCDF
-    files are read once. DAILY_CACHE (environment): 'no_isimip' (default: not the ISIMIP3b datasets, whose many runs
-    would fill the disk), 'all' or 'none'. Cells off the land mask: read directly."""
+    files are read once. DAILY_CACHE (environment): 'all' (default on Linux / BDAP), 'no_isimip' (default on Windows: not the
+    ISIMIP3b datasets, whose many runs would fill the local disk) or 'none'. Cells off the land mask: read directly."""
     import numpy as np
     import pandas as pd
     i, j = cells
