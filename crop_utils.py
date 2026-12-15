@@ -559,6 +559,30 @@ def balanced_proba(p, n1, n0, eps=1e-9):
     return 1 / (1 + np.exp(-z))
 
 
+# Flowering (anthesis) of each crop, for the windows of the risks at flowering and grain filling (10.b, 22.a-22.c).
+# The values of the variant C_crop of 1.1.d (literature). The BIO variables keep their own split (A_60d: phase 2 = the
+# last 60 days for every crop), which is not the flowering of wheat, rice or soybean (decided 15 December 2026).
+ANTHESIS_RULE = {
+    "Wheat": ("before_maturity", 40),     # anthesis -> maturity: grain filling ~39 days (Embrapa)
+    "Maize": ("before_maturity", 60),     # silking R1 -> maturity R6: 55-65 days (Abendroth et al. 2011)
+    "Soybean": ("before_maturity", 70),   # beginning bloom R1 -> maturity R7: ~64 (Clemson) to ~80 days (Purdue)
+    "Rice": ("before_maturity", 30),      # flowering -> maturity: ~30 days (tropics)
+    "Potato": ("after_sowing", 50),       # tuber initiation (CIP, UF/IFAS): the sensitive stage of potato
+}
+
+
+def anthesis_doy(crop, sowing_doy, maturity_doy):
+    """Flowering day of a crop (ANTHESIS_RULE) on the day axis of the calendar (maturity > 365 when the season crosses
+    the year), kept within the season (sowing + 1 to maturity - 1, as the split of 1.1.d); NaN where the calendar is
+    unknown. crop: e.g. 'Wheat-winter_rf', 'Rice_rf'."""
+    import numpy as np
+    base = str(crop).split("_")[0].split("-")[0]
+    kind, d = ANTHESIS_RULE[base]
+    sow, mat = np.asarray(sowing_doy, float), np.asarray(maturity_doy, float)
+    a = mat - d if kind == "before_maturity" else sow + d
+    return np.clip(a, sow + 1, mat - 1)
+
+
 def growing_temperature(ds, which="season", calendar=None):
     """Mean temperature (degC) of the growing period from a BIO file of 1.1.d / 1.3.a: of the whole season (the two
     phases weighted by their lengths in days) or of phase 2 only (`which="phase2"`, winter wheat: the spring and
