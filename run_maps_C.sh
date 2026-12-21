@@ -39,9 +39,9 @@ ssp585() (
   X=$HOME/isimip05_C_executed
   wait_for $X/3.g.ipynb
   # the per-GCM 1.3.a (JEO-lab and JEO-desk) write the delta BIO of their runs: wait for the 36 files (6 GCMs x 6
-  # crops) of SSP5-8.5 2081-2100, none written in the last 3 minutes
+  # crops) of SSP5-8.5 2081-2100, none written in the last 10 minutes
   DL=/eos/jeodpp/data/projects/DROUGHTOBS/elisa/Crop_suitability/outputs/grid_isimip3b/ref_w5e5/1_biovariables/GCM_delta_mirca2000_cellareafrac0.05pct/C_crop_no_rad
-  until [ "$(ls $DL 2>/dev/null | grep -c 'ssp585_2081-2100_.*\.nc$')" -ge 36 ] && [ -z "$(find $DL -name '*ssp585_2081-2100_*.nc' -mmin -3 2>/dev/null)" ]; do sleep 60; done
+  until [ "$(ls $DL 2>/dev/null | grep -c 'ssp585_2081-2100_.*\.nc$')" -ge 36 ] && [ -z "$(find $DL -name '*ssp585_2081-2100_*.nc' -mmin -10 2>/dev/null)" ]; do sleep 60; done
   echo "=== $(date '+%F %T') 36 delta files of SSP5-8.5 2081-2100: stopping the pass 2 of run_bio_C_585_seq.sh"
   pkill -f "bash run_bio_C_585_seq.sh"
   for p in $(pgrep -f "jupyter-nbconvert.*--output 1.3.a_.*_585"); do pkill -P $p; kill $p; done
