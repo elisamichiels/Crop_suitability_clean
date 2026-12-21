@@ -296,13 +296,21 @@ def tmin_warming(cfg):
     return LAPSE_RATE * np.clip(np.nan_to_num(dz), 0.0, None)
 
 
+USE_TMIN = os.environ.get("USE_TMIN", "0") == "1"   # ECOCROP TMIN in the climate suitability: dropped on 21 Dec 2026
+                                                    # (test 18.d: removing it adds at most 0.7 Mha; the cold limit is the
+                                                    # heat floor of 4.f); USE_TMIN=1 = the chain before that date
+
+
 def climate_suitable(clim_p, t_grow, crop, dt=0.0):
-    """Binary climate suitability (4.g): SVM probability at equal priors >= CLIMATE_P (0 where novel) and growing-period
-    temperature (growing_temperature) + dt (tmin_warming, the lower part of the cell) >= the ECOCROP TMIN of the crop;
-    NaN -> False."""
+    """Binary climate suitability (4.g): SVM probability at equal priors >= CLIMATE_P (0 where novel) and, when USE_TMIN,
+    growing-period temperature (growing_temperature) + dt (tmin_warming, the lower part of the cell) >= the ECOCROP TMIN
+    of the crop; NaN -> False."""
     import numpy as np
+    ok = np.nan_to_num(clim_p) >= CLIMATE_P
+    if not USE_TMIN:
+        return ok
     t = np.asarray(t_grow, float) + dt
-    return (np.nan_to_num(clim_p) >= CLIMATE_P) & np.isfinite(t) & (np.nan_to_num(t, nan=-99.0) >= ECOCROP_TMIN[crop][0])
+    return ok & np.isfinite(t) & (np.nan_to_num(t, nan=-99.0) >= ECOCROP_TMIN[crop][0])
 
 
 def suitable(clim_ok, ssr):
