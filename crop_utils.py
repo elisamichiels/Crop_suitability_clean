@@ -58,7 +58,11 @@ ISIMIP_MODELS = ("GFDL-ESM4", "IPSL-CM6A-LR", "MPI-ESM1-2-HR", "MRI-ESM2-0", "UK
 if os.environ.get("ISIMIP_GCMS"):   # a subset (e.g. the GCMs already downloaded): ISIMIP_GCMS=MRI-ESM2-0,GFDL-ESM4
     ISIMIP_MODELS = tuple(m for m in ISIMIP_MODELS if m in os.environ["ISIMIP_GCMS"].split(","))
 ISIMIP_SSPS = ("ssp126", "ssp245", "ssp370", "ssp585")
+if os.environ.get("ISIMIP_SSPS"):   # a subset of the SSPs, e.g. ISIMIP_SSPS=ssp585 (priority runs before a shutdown)
+    ISIMIP_SSPS = tuple(e for e in ISIMIP_SSPS if e in os.environ["ISIMIP_SSPS"].split(","))
 _GAEZ5_PERIODS = (("2021", "2040"), ("2041", "2060"), ("2061", "2080"), ("2081", "2100"))   # harvest years (GAEZ v5)
+if os.environ.get("ISIMIP_PERIODS"):   # a subset of the periods, e.g. ISIMIP_PERIODS=2081-2100
+    _GAEZ5_PERIODS = tuple(p for p in _GAEZ5_PERIODS if f"{p[0]}-{p[1]}" in os.environ["ISIMIP_PERIODS"].split(","))
 _ISIMIP_RUNS = [(m, e, a, b) for m in ISIMIP_MODELS for e in ISIMIP_SSPS for a, b in _GAEZ5_PERIODS]
 _ISIMIP_SET = {   # run '<GCM>_<ssp>_<first>-<last harvest year>': the daily data are read from the year before the first
                   # harvest year (a season may start in it), so the window has 20 harvest years; one historical per GCM
