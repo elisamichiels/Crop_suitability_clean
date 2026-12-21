@@ -58,3 +58,13 @@ out = df.groupby("region").agg(cells=("lat", "size"), area_kha=("area_kha", "sum
 out["share of removed (%)"] = 100 * out["area_kha"] / out["area_kha"].sum()
 print(out.sort_values("area_kha", ascending=False).round(1).to_string())
 print("\nlargest removed cells\n", df.sort_values("area_kha", ascending=False).head(15).round(1).to_string(index=False))
+
+# GAEZ v4 cycle lengths of the spring wheat LUTs (GAEZ v4 model documentation, LUT list: 90, 105, 120, 135, 150 days)
+# instead of the GGCMI season: a cell fails only if LGPt10 is shorter than the cycle (the shortest LUT = the best case)
+FFG = g["to_grid"](ffp.astype(np.float32))
+okg = g["to_grid"](ok.astype(np.float32)) == 1
+print("\nGAEZ frost-free rule with the GAEZ cycle length instead of the GGCMI season")
+for cyc in (90, 105, 120, 135, 150):
+    f2 = okg & (FFG < cyc)
+    r2 = base & f2 & (ha > 0)
+    print(f"  cycle {cyc} d: today's area removed {100 * ha[r2].sum() / ha.sum():.2f} %  ({ha[r2].sum() / 1e6:.2f} Mha)")
