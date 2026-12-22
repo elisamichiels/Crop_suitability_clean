@@ -1,5 +1,6 @@
 #!/bin/bash
-# Full ISIMIP3b maps of the C_crop chain (0.5 deg, 6 GCMs, SSP1-2.6 and SSP5-8.5, the four GAEZ v5 periods, delta BIO),
+# ISIMIP3b maps of the C_crop chain (0.5 deg, 6 GCMs, the SSPs of MAP_SSPS, default ssp126,ssp585 = those with delta BIO
+# on 22 Dec 2026; the four GAEZ v5 periods, delta BIO),
 # with the filters decided so far: heat floor per zone (15.f), no ECOCROP TMIN (18.d), no combined wheat; TMAX and
 # frost not yet in the chain. 4.f -> 4.g -> 6.d, one at a time (memory). Rewrites the outputs of the SSP5-8.5
 # 2081-2100 subset of 21 Dec (same filters). Executed notebooks: ~/isimip05_C_executed/*_all.
@@ -7,7 +8,8 @@
 export PYTHONPATH=$HOME/.local/lib/python3.11/site-packages${PYTHONPATH:+:$PYTHONPATH}
 export HDF5_USE_FILE_LOCKING=FALSE CROP_REF=w5e5 CHOSEN_RAD=no_rad BIO_VARIANT=C_crop GCM_BIO=delta
 export CROP_GRID=isimip3b CROP_SCEN=isimip
-unset ISIMIP_GCMS ISIMIP_SSPS ISIMIP_PERIODS
+unset ISIMIP_GCMS ISIMIP_PERIODS
+export ISIMIP_SSPS=${MAP_SSPS:-ssp126,ssp585}   # 4.f reads the delta BIO of every run of the set: only SSPs with their files
 cd "$(dirname "$0")"
 P=1_SVM
 F4="$P/4_SVM_predict/4.f)_heat_floor/4.f)_heat_floor.ipynb"
